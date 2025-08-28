@@ -1,4 +1,4 @@
-# ECMAScript 초/중급 버전 - 학습 가이드
+# ECMAScript 중급 버전 - 학습 가이드
 
 ## 프로젝트 구조
 
@@ -19,7 +19,7 @@ student-es6-vite/
         └── style.css        # 스타일시트
 ```
 
-## 핵심 ECMAScript 기능 (초/중급용)
+##  업그레이드된 ECMAScript 기능들 (Level3)
 
 ### 1. 모듈 시스템 (ES6 Modules)
 ```javascript
@@ -28,53 +28,50 @@ export const apiService = {
     getStudents: async () => { ... }
 }
 
-// main.js에서 가져오기
+// main.js에서 가져오기 (구조분해할당)
 import { apiService } from './modules/api.js'
 import { validateStudent } from './modules/validation.js'
 ```
 
-### 2. 구조분해할당 (Destructuring) - 기본편
+### 2. 구조분해할당 (Destructuring)
 ```javascript
-// 객체에서 값 추출
-const { name, studentNumber } = student
+// 객체 구조분해할당
+const { name, studentNumber, detailRequest } = student
+const { address, phoneNumber, email } = detailRequest || {}
 
-// 기본값과 함께 사용
-const { name = '', studentNumber = '', detail = {} } = student
-const { address = '', phoneNumber = '' } = detail
+// 배열 구조분해할당
+const [first, second, ...rest] = students
 
-// 함수에서 활용
-const getFormData = () => {
-    const name = formData.get('name') || ''
-    const studentNumber = formData.get('studentNumber') || ''
-    
-    return { name: name.trim(), studentNumber: studentNumber.trim() }
+// 함수 매개변수 구조분해할당
+const createStudent = ({ name, studentNumber, detailRequest = {} }) => {
+    // 구조분해할당으로 바로 사용 가능
 }
 ```
 
-### 3. 화살표 함수 (Arrow Functions) - 기본편
+### 3. 화살표 함수 (Arrow Functions)
 ```javascript
-// 기존 함수
-function showMessage(message) {
-    console.log(message)
-}
-
-// 화살표 함수
+// 기본 화살표 함수
 const showMessage = (message) => {
     console.log(message)
 }
 
-// 한 줄 함수
+// 한줄 리턴 (중괄호 생략)
 const getName = (student) => student.name
+
+// 배열 메서드와 함께 사용
+students.map(student => student.name)
+students.filter(student => student.name.includes('김'))
 ```
 
-### 4. async/await - 기본편
+### 4. async/await
 ```javascript
-// 기존 방식 (Promise)
+// Promise 체인 (기존 방식)
 fetch('/api/students')
     .then(response => response.json())
     .then(data => console.log(data))
+    .catch(error => console.error(error))
 
-// async/await 방식
+// async/await (개선된 방식)
 const loadStudents = async () => {
     try {
         const response = await fetch('/api/students')
@@ -86,147 +83,157 @@ const loadStudents = async () => {
 }
 ```
 
-### 5. 템플릿 리터럴 (Template Literals)
+##  주요 개선사항
+
+### 1. 모듈화된 구조
+- **api.js**: 모든 서버 통신 로직
+- **validation.js**: 유효성 검사 로직
+- **ui.js**: UI 관련 로직
+- **helpers.js**: 공통 유틸리티 함수
+
+### 2. 에러 처리 강화
 ```javascript
-// 기존 방식
-const message = "이름 = " + studentName + " 학생을 삭제하시겠습니까?"
-
-// 템플릿 리터럴
-const message = `이름 = ${studentName} 학생을 삭제하시겠습니까?`
-
-// HTML 생성에 활용
-const html = `
-    <tr>
-        <td>${name}</td>
-        <td>${studentNumber}</td>
-    </tr>
-`
-```
-
-### 6. const와 let 사용
-```javascript
-// 변하지 않는 값 (상수)
-const API_BASE_URL = 'http://localhost:8080'
-
-// 나중에 값이 바뀔 수 있는 변수
-let editingStudentId = null
-let messageTimer = null
-```
-
-## 주요 개선사항
-
-### 1. 깔끔한 모듈 분리
-- **api.js**: 서버와의 모든 통신
-- **validation.js**: 입력값 검증 로직
-- **ui.js**: 화면 관련 기능
-- **helpers.js**: 재사용 가능한 도우미 함수
-
-### 2. 간단한 에러 처리
-```javascript
-try {
-    const result = await apiService.createStudent(studentData)
-    uiService.showSuccess('등록 성공!')
-} catch (error) {
-    console.error('등록 오류:', error)
-    uiService.showError(error.message)
-} finally {
-    // 항상 실행되는 코드
-    uiService.setButtonLoading(button, false)
+// 커스텀 에러 클래스
+class ApiError extends Error {
+    constructor(message, status, statusCode) {
+        super(message)
+        this.name = 'ApiError'
+        this.status = status
+        this.statusCode = statusCode
+    }
 }
 ```
 
-### 3. 구조분해할당 활용
+### 3. 고급 JavaScript 패턴
 ```javascript
-// 폼 데이터 처리
-const fillFormWithStudentData = (student) => {
-    const { name = '', studentNumber = '', detail = {} } = student
-    const { address = '', phoneNumber = '', email = '' } = detail
-    
-    // 값 설정
-    elements.form.elements.name.value = name
-    elements.form.elements.studentNumber.value = studentNumber
+// 메모이제이션
+const memoize = (fn) => {
+    const cache = new Map()
+    return (...args) => {
+        const key = JSON.stringify(args)
+        if (cache.has(key)) return cache.get(key)
+        const result = fn.apply(this, args)
+        cache.set(key, result)
+        return result
+    }
+}
+
+// 디바운스
+const debounce = (func, delay = 300) => {
+    let timeoutId
+    return (...args) => {
+        clearTimeout(timeoutId)
+        timeoutId = setTimeout(() => func.apply(this, args), delay)
+    }
 }
 ```
 
-## 학습 순서 추천
+###  학습 포인트
 
-### 1단계: 모듈 시스템 이해
-- import/export 문법 익히기
-- 각 모듈의 역할 파악하기
-- 모듈 간 의존 관계 이해하기
-
-### 2단계: 구조분해할당 연습
+1. **함수형 프로그래밍 개념**
 ```javascript
-// 간단한 예제부터 시작
-const student = { name: '홍길동', age: 20 }
-const { name, age } = student
-
-// 기본값과 함께
-const { name = '이름없음', address = '주소없음' } = student
+// map, filter, reduce 활용
+const activeStudents = students
+    .filter(student => student.isActive)
+    .map(student => ({ ...student, displayName: `${student.name} (${student.studentNumber})` }))
+    .sort((a, b) => a.name.localeCompare(b.name))
 ```
 
-### 3단계: 화살표 함수 적용
+2. **Promise와 비동기 처리 이해**
 ```javascript
-// 기존 함수를 화살표 함수로 변경해보기
-function add(a, b) {
-    return a + b
-}
-
-const add = (a, b) => a + b
-```
-
-### 4단계: async/await 이해
-```javascript
-// Promise 체인을 async/await로 변경해보기
-const loadData = async () => {
-    const students = await apiService.getStudents()
-    renderStudentTable(students)
+// Promise.all로 병렬 처리
+const loadAllData = async () => {
+    try {
+        const [students, teachers, courses] = await Promise.all([
+            apiService.getStudents(),
+            apiService.getTeachers(),
+            apiService.getCourses()
+        ])
+        return { students, teachers, courses }
+    } catch (error) {
+        throw new Error('데이터 로드 실패')
+    }
 }
 ```
 
-## 실습 아이디어
+3. **클로저와 고차함수 활용**
+```javascript
+// 설정 가능한 유효성 검사 함수
+const createValidator = (rules) => {
+    return (data) => {
+        for (const [field, rule] of Object.entries(rules)) {
+            const result = rule(data[field])
+            if (!result.isValid) return result
+        }
+        return { isValid: true }
+    }
+}
+```
 
-### 초급 실습
-1. **메시지 개선**: 성공/실패 메시지에 아이콘 추가
-2. **필드 추가**: 새로운 입력 필드 추가하기
-3. **스타일 변경**: 버튼 색상이나 테이블 스타일 수정
+### 코드 패턴 분석
 
-### 중급 실습
-1. **검색 기능**: 학생 이름으로 검색하는 기능 추가
-2. **정렬 기능**: 테이블 헤더 클릭으로 정렬
-3. **필터링**: 특정 조건으로 학생 목록 필터링
+#### 1. 구조분해할당 활용 패턴
+```javascript
+// 함수 매개변수에서 활용
+const updateStudent = async (studentId, { name, studentNumber, detailRequest = {} }) => {
+    const { address, phoneNumber, email, dateOfBirth } = detailRequest
+    // 바로 사용 가능
+}
 
-### 고급 실습
-1. **데이터 저장**: localStorage에 임시 데이터 저장
-2. **실시간 검증**: 입력하면서 바로 검증하기
-3. **배치 작업**: 여러 학생 한번에 삭제/수정
+// 반환값에서 활용
+const { isValid, message, field } = validateStudent(studentData)
+```
 
-## 주의사항
+#### 2. 화살표 함수 활용 패턴
+```javascript
+// 배열 메서드와 조합
+const studentNames = students.map(({ name }) => name)
+const hasErrors = validations.some(({ isValid }) => !isValid)
+const totalAge = students.reduce((sum, { age }) => sum + age, 0)
 
-### 하지 말아야 할 것
-- 너무 복잡한 최적화 기법 사용
-- 과도한 추상화
-- 이해하지 못한 패턴 무작정 적용
+// 이벤트 핸들러
+button.addEventListener('click', (event) => {
+    event.preventDefault()
+    handleClick()
+})
+```
 
-### 해야 할 것
-- 각 기능을 하나씩 차근차근 이해
-- 콘솔에서 결과 확인하는 습관
-- 에러 메시지 읽고 해결하려고 노력
-- 작은 변경사항부터 시도
+#### 3. async/await 패턴
+```javascript
+// 에러 처리와 함께
+const safeApiCall = async (apiFunction, ...args) => {
+    try {
+        const result = await apiFunction(...args)
+        return { success: true, data: result }
+    } catch (error) {
+        console.error('API 호출 실패:', error)
+        return { success: false, error: error.message }
+    }
+}
+```
 
-## 다음 단계
+###  디버깅 팁
 
-이 버전을 충분히 이해했다면:
-1. **TypeScript** 기초 학습
-2. **React** 또는 **Vue.js** 입문
-3. **Node.js**로 백엔드 개발
-4. **데이터베이스** 연동
+#### 1. 개발자 도구 활용
+```javascript
+// 조건부 브레이크포인트
+const debugLog = (condition, message, data) => {
+    if (condition) {
+        console.group(message)
+        console.table(data)
+        console.trace()
+        console.groupEnd()
+    }
+}
+```
 
-## 참고 자료
-
-- MDN Web Docs (한국어)
-- JavaScript.info
-- 모던 자바스크립트 튜토리얼
-- ES6 기능별 예제 모음
-
-초/중급 수준에서는 완벽함보다는 꾸준한 연습이 중요합니다. 코드를 따라 치면서 각 기능이 어떻게 동작하는지 이해하는데 집중하세요.
+#### 2. 성능 모니터링
+```javascript
+// 실행 시간 측정
+const measurePerformance = async (fn, label) => {
+    console.time(label)
+    const result = await fn()
+    console.timeEnd(label)
+    return result
+}
+```

@@ -10,15 +10,21 @@ import { formatDate } from './utils/helpers.js'
 // 전역 상태
 let editingStudentId = null
 
-// DOM 요소들
-let elements = {}
+// DOM 요소들 (구조분해할당으로 관리)
+const elements = {
+    form: null,
+    tableBody: null,
+    submitButton: null,
+    cancelButton: null,
+    errorSpan: null
+}
 
 // 페이지 로드 시 실행
 document.addEventListener('DOMContentLoaded', async () => {
     console.log('페이지가 로드되었습니다.')
     
-    // DOM 요소 찾기
-    findElements()
+    // DOM 요소 초기화
+    initializeElements()
     
     // 이벤트 설정
     setupEvents()
@@ -27,15 +33,30 @@ document.addEventListener('DOMContentLoaded', async () => {
     await loadStudents()
 })
 
-// DOM 요소들 찾기
-const findElements = () => {
-    elements = {
+// DOM 요소들 초기화 (구조분해할당 활용)
+const initializeElements = () => {
+    const {
+        form: studentForm,
+        tableBody: studentTableBody,
+        submitButton: submit,
+        cancelButton: cancel,
+        errorSpan: error
+    } = {
         form: document.getElementById('studentForm'),
         tableBody: document.getElementById('studentTableBody'),
         submitButton: document.querySelector('button[type="submit"]'),
         cancelButton: document.querySelector('.cancel-btn'),
         errorSpan: document.getElementById('formError')
     }
+    
+    // elements 객체에 할당
+    Object.assign(elements, {
+        form: studentForm,
+        tableBody: studentTableBody,
+        submitButton: submit,
+        cancelButton: cancel,
+        errorSpan: error
+    })
 }
 
 // 이벤트 설정 (화살표 함수 사용)
@@ -57,7 +78,7 @@ const handleFormSubmit = async () => {
     console.log('폼이 제출되었습니다.')
     
     try {
-        // 폼 데이터 가져오기
+        // 폼 데이터 가져오기 (구조분해할당)
         const studentData = getFormData()
         
         // 유효성 검사
@@ -87,13 +108,15 @@ const handleFormSubmit = async () => {
 const getFormData = () => {
     const formData = new FormData(elements.form)
     
-    // 기본값과 함께 구조분해할당
-    const name = formData.get('name') || ''
-    const studentNumber = formData.get('studentNumber') || ''
-    const address = formData.get('address') || ''
-    const phoneNumber = formData.get('phoneNumber') || ''
-    const email = formData.get('email') || ''
-    const dateOfBirth = formData.get('dateOfBirth') || null
+    // 구조분해할당으로 데이터 추출
+    const {
+        name = '',
+        studentNumber = '',
+        address = '',
+        phoneNumber = '',
+        email = '',
+        dateOfBirth = null
+    } = Object.fromEntries(formData)
     
     return {
         name: name.trim(),
@@ -112,7 +135,7 @@ const createStudent = async (studentData) => {
     console.log('학생 등록 시작')
     
     try {
-        uiService.setButtonLoading(elements.submitButton, true, '등록 중...')
+        uiService.setButtonState(elements.submitButton, true, '등록 중...')
         
         const result = await apiService.createStudent(studentData)
         console.log('등록 성공:', result)
@@ -125,7 +148,7 @@ const createStudent = async (studentData) => {
         console.error('등록 오류:', error)
         uiService.showError(error.message)
     } finally {
-        uiService.setButtonLoading(elements.submitButton, false, '학생 등록')
+        uiService.setButtonState(elements.submitButton, false, '학생 등록')
     }
 }
 
@@ -134,7 +157,7 @@ const updateStudent = async (studentId, studentData) => {
     console.log('학생 수정 시작:', studentId)
     
     try {
-        uiService.setButtonLoading(elements.submitButton, true, '수정 중...')
+        uiService.setButtonState(elements.submitButton, true, '수정 중...')
         
         const result = await apiService.updateStudent(studentId, studentData)
         console.log('수정 성공:', result)
@@ -147,13 +170,12 @@ const updateStudent = async (studentId, studentData) => {
         console.error('수정 오류:', error)
         uiService.showError(error.message)
     } finally {
-        uiService.setButtonLoading(elements.submitButton, false, '학생 등록')
+        uiService.setButtonState(elements.submitButton, false, '학생 등록')
     }
 }
 
 // 학생 삭제 (전역 함수, async/await)
 window.deleteStudent = async (studentId, studentName) => {
-    // 템플릿 리터럴 사용
     if (!confirm(`이름 = ${studentName} 학생을 정말로 삭제하시겠습니까?`)) {
         return
     }
@@ -192,17 +214,20 @@ window.editStudent = async (studentId) => {
 
 // 폼에 학생 데이터 채우기 (구조분해할당)
 const fillFormWithStudentData = (student) => {
-    // 구조분해할당으로 데이터 추출 (기본값 설정)
     const { name = '', studentNumber = '', detail = {} } = student
     const { address = '', phoneNumber = '', email = '', dateOfBirth = '' } = detail
     
-    // form elements에 값 설정
-    elements.form.elements.name.value = name
-    elements.form.elements.studentNumber.value = studentNumber
-    elements.form.elements.address.value = address
-    elements.form.elements.phoneNumber.value = phoneNumber
-    elements.form.elements.email.value = email
-    elements.form.elements.dateOfBirth.value = dateOfBirth
+    // 구조분해할당으로 form elements 접근
+    const { name: nameField, studentNumber: snField, address: addrField, 
+            phoneNumber: phoneField, email: emailField, dateOfBirth: dobField } = elements.form.elements
+    
+    // 값 설정
+    Object.assign(nameField, { value: name })
+    Object.assign(snField, { value: studentNumber })
+    Object.assign(addrField, { value: address })
+    Object.assign(phoneField, { value: phoneNumber })
+    Object.assign(emailField, { value: email })
+    Object.assign(dobField, { value: dateOfBirth })
 }
 
 // 편집 모드 설정 (화살표 함수)
@@ -257,52 +282,35 @@ const renderStudentTable = (students) => {
         return
     }
     
-    // 각 학생 행 생성 (일반적인 for 루프 사용)
-    for (let i = 0; i < students.length; i++) {
-        const student = students[i]
-        const row = createStudentRow(student)
-        elements.tableBody.appendChild(row)
-    }
+    // map을 사용해서 각 학생 행 생성 (화살표 함수)
+    const rows = students.map(student => createStudentRow(student))
+    elements.tableBody.innerHTML = rows.join('')
 }
 
-// 학생 행 생성 (구조분해할당과 템플릿 리터럴)
+// 학생 행 생성 (구조분해할당과 화살표 함수)
 const createStudentRow = (student) => {
-    // 구조분해할당으로 데이터 추출
     const { id, name = '', studentNumber = '', detail } = student
+    const { address = '-', phoneNumber = '-', email = '-', dateOfBirth } = detail || {}
     
-    // detail이 있는 경우 구조분해할당, 없으면 기본값
-    let address = '-'
-    let phoneNumber = '-'
-    let email = '-'
-    let formattedDate = '-'
+    const formattedDate = dateOfBirth ? formatDate(dateOfBirth) : '-'
     
-    if (detail) {
-        address = detail.address || '-'
-        phoneNumber = detail.phoneNumber || '-'
-        email = detail.email || '-'
-        formattedDate = detail.dateOfBirth ? formatDate(detail.dateOfBirth) : '-'
-    }
-    
-    const row = document.createElement('tr')
-    
-    // 템플릿 리터럴 사용
-    row.innerHTML = `
-        <td>${name}</td>
-        <td>${studentNumber}</td>
-        <td>${address}</td>
-        <td>${phoneNumber}</td>
-        <td>${email}</td>
-        <td>${formattedDate}</td>
-        <td class="action-buttons">
-            <button class="edit-btn" onclick="editStudent(${id})">수정</button>
-            <button class="delete-btn" onclick="deleteStudent(${id}, '${name}')">삭제</button>
-        </td>
+    return `
+        <tr>
+            <td>${name}</td>
+            <td>${studentNumber}</td>
+            <td>${address}</td>
+            <td>${phoneNumber}</td>
+            <td>${email}</td>
+            <td>${formattedDate}</td>
+            <td class="action-buttons">
+                <button class="edit-btn" onclick="editStudent(${id})">수정</button>
+                <button class="delete-btn" onclick="deleteStudent(${id}, '${name}')">삭제</button>
+            </td>
+        </tr>
     `
-    
-    return row
 }
 
-// 에러 테이블 렌더링 (템플릿 리터럴)
+// 에러 테이블 렌더링 (화살표 함수)
 const renderErrorTable = (errorMessage) => {
     elements.tableBody.innerHTML = `
         <tr>
